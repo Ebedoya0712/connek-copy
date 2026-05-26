@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>aps-environment</key>
+	<string>production</string>
+	<!--
+		Shared with ios/BroadcastExtension/BroadcastExtension.entitlements.
+		The Broadcast Upload Extension captures the system-wide screen
+		(ReplayKit) and forwards frames to this main app via a Unix domain
+		socket inside the App Group container. Without this group on the
+		Runner side, the socket open() call fails, the extension can't
+		deliver frames, and the receiver's screen freezes the moment the
+		user leaves the app.
+	-->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.mycompany.connek</string>
+	</array>
+</dict>
+</plist>

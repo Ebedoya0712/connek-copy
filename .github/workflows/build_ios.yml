@@ -1,0 +1,229 @@
+name: Deploy iOS to TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_note:
+        description: 'Nota de esta versión (opcional)'
+        required: false
+        default: ''
+
+jobs:
+  build-and-deploy:
+    name: Build & Upload to TestFlight
+    # macos-15 ships Xcode 26 + iOS 26 SDK, which Apple now requires for
+    # all App Store Connect uploads (rejects builds compiled with iOS 18.5
+    # SDK from older Xcode 16.x). Pinning the explicit version avoids
+    # surprise changes when GitHub bumps `macos-latest`.
+    runs-on: macos-15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Force the Xcode 26 toolchain. macos-15 has multiple Xcode versions
+      # installed; without this select, xcrun keeps using the runner's
+      # default which may still be Xcode 16.x.
+      - name: Select Xcode 26
+        run: |
+          # Pick the highest installed Xcode_26* — works whether GitHub
+          # pre-installed Xcode_26.0 or 26.1.
+          XCODE_PATH=$(ls -d /Applications/Xcode_26* 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE_PATH" ]; then
+            echo "❌ No Xcode 26 found on this runner."
+            echo "Available Xcode versions:"
+            ls -d /Applications/Xcode_*.app 2>/dev/null || true
+            exit 1
+          fi
+          echo "Selecting $XCODE_PATH"
+          sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+          xcodebuild -version
+          xcrun --show-sdk-version --sdk iphoneos
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Create .env file
+        env:
+          DOTENV_FILE: ${{ secrets.DOTENV_FILE }}
+        run: echo "$DOTENV_FILE" > assets/.env
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Install CocoaPods
+        run: |
+          cd ios
+          pod install --repo-update
+
+      - name: Install Certificate
+        env:
+          P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
+          P12_PATH=$RUNNER_TEMP/certificate.p12
+
+          # Decode the secret. Strip any stray whitespace/newlines that GitHub
+          # Secrets or the user may have introduced when pasting the base64.
+          # `-d` is POSIX, `--decode` is macOS-only; use `-d` for portability.
+          printf '%s' "$P12_BASE64" | tr -d ' \t\r\n' | base64 -d > "$P12_PATH"
+
+          # Sanity-check the decoded file is a real PKCS#12 container.
+          # A valid .p12 starts with the bytes "30 82" (ASN.1 SEQUENCE).
+          FILE_SIZE=$(stat -f%z "$P12_PATH" 2>/dev/null || stat -c%s "$P12_PATH")
+          echo "Decoded P12 size: $FILE_SIZE bytes"
+          if [ "$FILE_SIZE" -lt 100 ]; then
+            echo "❌ Decoded P12 is suspiciously small — IOS_P12_BASE64 secret likely wrong or empty."
+            exit 1
+          fi
+
+          HEADER=$(xxd -p -l 4 "$P12_PATH")
+          echo "P12 header bytes: $HEADER"
+          if [[ "$HEADER" != 3082* ]]; then
+            echo "❌ Decoded bytes don't look like PKCS#12 (expected to start with 3082)."
+            echo "   Regenerate IOS_P12_BASE64 with:  base64 -i certs.p12 | pbcopy"
+            exit 1
+          fi
+
+          # Verify the P12 password is correct before importing (gives a much
+          # clearer error than SecKeychainItemImport).
+          if ! openssl pkcs12 -in "$P12_PATH" -passin "pass:$P12_PASSWORD" -nokeys -noout 2>/dev/null; then
+            echo "❌ openssl cannot open the P12 with the provided password."
+            echo "   Check the IOS_P12_PASSWORD secret (must be the passphrase you set when exporting from Keychain)."
+            exit 1
+          fi
+          echo "✅ P12 decoded + password verified"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$P12_PATH" -P "$P12_PASSWORD" -A \
+            -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+      - name: Install Provisioning Profile
+        # Only one profile for now — the main app (`com.mycompany.connek`).
+        # The BroadcastExtension target is not yet integrated into the
+        # Xcode project, so we don't need a profile for it. When that
+        # target is added, register a second profile and add it back here.
+        env:
+          PP_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PP_BASE64" ]; then
+            echo "❌ IOS_PROVISIONING_PROFILE_BASE64 is empty. Aborting."
+            exit 1
+          fi
+          PP_PATH="$RUNNER_TEMP/profile.mobileprovision"
+          printf '%s' "$PP_BASE64" | tr -d ' \t\r\n' | base64 -d > "$PP_PATH"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          PP_PLIST=$(security cms -D -i "$PP_PATH")
+          PP_UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" /dev/stdin <<< "$PP_PLIST")
+          cp "$PP_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/${PP_UUID}.mobileprovision
+          echo "PP_UUID=$PP_UUID" >> "$GITHUB_ENV"
+          echo "✅ Installed profile UUID=$PP_UUID"
+
+          # Diagnostic dump + sanity check.
+          # Failures like "Provisioning profile doesn't include the App
+          # Groups capability" surface inside `flutter build ipa` 30 s
+          # later with a cryptic message; here we get specific and tell
+          # the user exactly what the .mobileprovision in the secret
+          # actually carries vs. what Runner.entitlements demands.
+          echo "── Profile entitlements ──"
+          /usr/libexec/PlistBuddy -c "Print Entitlements" /dev/stdin <<< "$PP_PLIST" || true
+          echo "── Profile App ID ──"
+          /usr/libexec/PlistBuddy -c "Print Entitlements:application-identifier" /dev/stdin <<< "$PP_PLIST" || true
+          echo "── Profile App Groups (if any) ──"
+          PROFILE_GROUPS=$(/usr/libexec/PlistBuddy -c "Print Entitlements:com.apple.security.application-groups" /dev/stdin <<< "$PP_PLIST" 2>/dev/null || echo "")
+          if [ -z "$PROFILE_GROUPS" ]; then
+            echo "(none — profile has no App Groups capability)"
+          else
+            echo "$PROFILE_GROUPS"
+          fi
+
+          # If the entitlements file declares App Groups, the profile
+          # MUST contain every declared group. Catch the very common
+          # foot-gun: someone enables App Groups in developer.apple.com
+          # but the GitHub secret IOS_PROVISIONING_PROFILE_BASE64 still
+          # holds the older .mobileprovision from before the change.
+          if grep -q "com.apple.security.application-groups" \
+              "$GITHUB_WORKSPACE/ios/Runner/Runner.entitlements"; then
+            REQUIRED_GROUP=$(grep -oE "group\.[a-zA-Z0-9.]+" \
+                "$GITHUB_WORKSPACE/ios/Runner/Runner.entitlements" | head -1)
+            if [ -z "$PROFILE_GROUPS" ] || ! echo "$PROFILE_GROUPS" | grep -q "$REQUIRED_GROUP"; then
+              echo ""
+              echo "❌ Profile mismatch: '$REQUIRED_GROUP' is NOT in the profile."
+              echo ""
+              echo "   Runner.entitlements declares this App Group, but the"
+              echo "   .mobileprovision in IOS_PROVISIONING_PROFILE_BASE64"
+              echo "   does not. The profile in the secret was likely"
+              echo "   exported before App Groups got enabled in"
+              echo "   developer.apple.com."
+              echo ""
+              echo "   Fix:"
+              echo "     1. Open https://developer.apple.com/account/resources/profiles"
+              echo "     2. Edit the 'Connek App Store' profile, save → Apple"
+              echo "        regenerates it with the latest capabilities."
+              echo "     3. Download the new .mobileprovision."
+              echo "     4. Encode + copy:"
+              echo "          base64 -i Connek_App_Store.mobileprovision | pbcopy"
+              echo "     5. Settings → Secrets → IOS_PROVISIONING_PROFILE_BASE64"
+              echo "        → paste."
+              echo "     6. Re-run this workflow."
+              exit 1
+            fi
+            echo "✅ Profile carries '$REQUIRED_GROUP'"
+          else
+            echo "ℹ️  Runner.entitlements does not declare App Groups — skipping group check"
+          fi
+
+      - name: Build IPA with Flutter
+        run: |
+          BUILD_NUM=$(( ${{ github.run_number }} + 100 ))
+          flutter build ipa --release --no-tree-shake-icons \
+            --build-number=$BUILD_NUM \
+            --export-options-plist=ios/ExportOptions.plist
+
+      - name: Debug - List IPA output
+        if: always()
+        run: |
+          echo "=== build/ios/ipa/ ==="
+          ls -la build/ios/ipa/ 2>/dev/null || echo "Directory not found"
+          echo "=== build/ios/archive/ ==="
+          ls -la build/ios/archive/ 2>/dev/null || echo "Directory not found"
+          echo "=== Find all .ipa files ==="
+          find build -name "*.ipa" 2>/dev/null || echo "No IPA files found"
+
+      - name: Upload to TestFlight
+        env:
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+        run: |
+          # Write API key to file
+          mkdir -p private_keys
+          echo "$APPSTORE_API_PRIVATE_KEY" > private_keys/AuthKey_${APPSTORE_API_KEY_ID}.p8
+
+          # Find IPA
+          IPA_PATH=$(find build -name "*.ipa" | head -1)
+          if [ -z "$IPA_PATH" ]; then
+            echo "ERROR: No IPA file found"
+            exit 1
+          fi
+          echo "Uploading: $IPA_PATH"
+
+          xcrun altool --upload-app \
+            --type ios \
+            --file "$IPA_PATH" \
+            --apiKey "$APPSTORE_API_KEY_ID" \
+            --apiIssuer "$APPSTORE_ISSUER_ID"
+
+      - name: Cleanup Keychain
+        if: always()
+        run: security delete-keychain $RUNNER_TEMP/app-signing.keychain-db

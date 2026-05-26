@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>method</key>
+  <string>app-store</string>
+  <key>teamID</key>
+  <string>PR2V6DD8QH</string>
+  <key>uploadBitcode</key>
+  <false/>
+  <key>uploadSymbols</key>
+  <true/>
+  <key>signingStyle</key>
+  <string>manual</string>
+  <key>signingCertificate</key>
+  <string>iOS Distribution</string>
+  <!--
+    Bundle ID kept as the original Flutter placeholder (`com.mycompany.connek`)
+    because that is the App ID already registered in Apple Developer Portal.
+    Profile names below MUST match exactly the ones you registered there.
+
+    The BroadcastExtension target is not yet integrated in the Xcode project,
+    so we don't list a profile for it. When it is added, register
+    `com.mycompany.connek.BroadcastExtension` and add it back here.
+  -->
+  <key>provisioningProfiles</key>
+  <dict>
+    <key>com.mycompany.connek</key>
+    <string>Connek App Store</string>
+  </dict>
+</dict>
+</plist>

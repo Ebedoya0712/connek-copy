@@ -1,0 +1,93 @@
+# ============================================================
+# Flutter / Dart
+# ============================================================
+.dart_tool/
+.packages
+.pub/
+.pub-cache/
+.flutter-plugins
+.flutter-plugins-dependencies
+.build/
+build/
+coverage/
+
+# Flutter generated docs
+**/doc/api/
+
+# ============================================================
+# IDE / Editor
+# ============================================================
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# ============================================================
+# OS / Misc
+# ============================================================
+.DS_Store
+*.log
+*.swp
+*.swo
+*.pyc
+*.class
+.history
+.svn/
+.atom/
+.swiftpm/
+migrate_working_dir/
+
+# ============================================================
+# Distribution artifacts
+# ============================================================
+dist/
+
+# ============================================================
+# Android
+# ============================================================
+android/.gradle/
+android/**/build/
+android/local.properties
+
+# Android keystores / signing (DO NOT COMMIT)
+*.jks
+*.keystore
+key.properties
+
+# Android Studio build variants output
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# ============================================================
+# iOS / macOS (CocoaPods / Xcode)
+# ============================================================
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/ephemeral/
+ios/Flutter/.last_build_id
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+
+macos/Pods/
+macos/Flutter/ephemeral/
+macos/Flutter/GeneratedPluginRegistrant.swift
+
+# ============================================================
+# Linux / Windows (generated plugin registrants)
+# ============================================================
+linux/flutter/generated_plugin_registrant.*
+linux/flutter/generated_plugins.cmake
+windows/flutter/generated_plugin_registrant.*
+windows/flutter/generated_plugins.cmake
+
+# ============================================================
+# Security / Secrets
+# ============================================================
+assets/env
+assets/.env
+.env*
+env
+.vercel
+android/keys/

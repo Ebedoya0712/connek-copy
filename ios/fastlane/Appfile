@@ -1,0 +1,5 @@
+app_identifier("com.mycompany.connek")
+apple_id("eduardo@connek.app") # placeholder – update if different
+team_id("PR2V6DD8QH")
+
+itc_team_id("PR2V6DD8QH")

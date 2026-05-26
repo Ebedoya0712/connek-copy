@@ -1,0 +1,210 @@
+name: connek_frontend
+description: "A new Flutter project."
+# The following line prevents the package from being accidentally published to
+# pub.dev using `flutter pub publish`. This is preferred for private packages.
+publish_to: "none" # Remove this line if you wish to publish to pub.dev
+
+# The following defines the version and build number for your application.
+# A version number is three numbers separated by dots, like 1.2.43
+# followed by an optional build number separated by a +.
+# Both the version and the builder number may be overridden in flutter
+# build by specifying --build-name and --build-number, respectively.
+# In Android, build-name is used as versionName while build-number used as versionCode.
+# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
+# In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
+# Read more about iOS versioning at
+# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+# In Windows, build-name is used as the major, minor, and patch parts
+# of the product and file versions while build-number is used as the build suffix.
+version: 26.02.04+1
+
+environment:
+  sdk: ^3.10.1
+
+# Dependencies specify other packages that your package needs in order to work.
+# To automatically upgrade your package dependencies to the latest versions
+# consider running `flutter pub upgrade --major-versions`. Alternatively,
+# dependencies can be manually updated by changing the version numbers below to
+# the latest version available on pub.dev. To see which dependencies have newer
+# versions available, run `flutter pub outdated`.
+dependencies:
+  flutter:
+    sdk: flutter
+
+  flutter_web_plugins:
+    sdk: flutter
+
+  # The following adds the Cupertino Icons font to your application.
+  # Use with the CupertinoIcons class for iOS style icons.
+  cupertino_icons: ^1.0.8
+  go_router: ^17.0.1
+  google_fonts: ^6.3.3
+  flutter_riverpod: ^2.5.1
+  provider: ^6.1.5
+  cached_network_image: ^3.4.1
+  flutter_spinkit: ^5.2.2
+  device_preview: ^1.1.0
+  supabase_flutter: ^2.12.0
+  http: ^1.6.0
+  image_picker: ^1.2.1
+
+  shared_preferences: ^2.5.4
+  flutter_webrtc: ^1.2.1
+  file_picker: ^10.3.8
+  video_player: ^2.8.2
+  visibility_detector: ^0.4.0+2
+  video_player_web: ^2.3.2
+  record: ^6.1.2
+  audioplayers: ^6.5.1
+  permission_handler: ^12.0.1
+  path_provider: ^2.1.5
+  animate_do: ^4.2.0
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+  table_calendar: ^3.1.2
+  local_auth: ^3.0.0
+  local_auth_android: any
+  local_auth_darwin: any
+  font_awesome_flutter: ^10.12.0
+  hugeicons: ^0.0.7
+  emoji_picker_flutter: ^4.4.0
+  url_launcher: ^6.3.2
+  flutter_svg: ^2.2.3
+  flutter_dotenv: ^6.0.0
+  flutter_rating_bar: ^4.0.1
+  printing: ^5.14.2
+  pdf: ^3.11.3
+  qr_flutter: ^4.1.0
+  fl_chart: ^1.1.1
+  app_links: ^6.4.1
+  shadcn_ui: ^0.45.1
+  timeago: ^3.7.1
+  flutter_local_notifications: ^18.0.1
+  flutter_markdown: ^0.7.4+1
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  geolocator: ^13.0.2
+  geocoding: ^3.0.0
+  connectivity_plus: ^6.1.5
+  uuid: ^4.5.3
+  web_socket_channel: ^3.0.1
+  proximity_sensor: ^1.0.0
+  flutter_sound: ^9.10.5
+  lucide_icons: ^0.257.0
+  speech_to_text: ^7.3.0
+  speech_to_text_windows: ^1.0.0+beta.8
+  flutter_map_cancellable_tile_provider: ^3.0.2
+  flutter_tts: ^4.2.5
+  share_plus: ^12.0.2
+  firebase_core: ^4.7.0
+  firebase_messaging: ^16.2.0
+  flutter_web_auth_2: ^5.0.2
+  flutter_callkit_incoming: ^2.5.4
+  heroicons: ^0.11.0
+  # Keep the screen awake during active calls. Wraps FLAG_KEEP_SCREEN_ON on
+  # Android and UIApplication.isIdleTimerDisabled on iOS — must be released
+  # when the call ends so the device can sleep normally afterwards.
+  wakelock_plus: ^1.2.10
+
+  # Picture-in-Picture nativo para Android. Sin esto, cuando el usuario
+  # minimiza Connek con el botón Home durante una llamada, la
+  # transmisión se queda invisible — la única señal de que la llamada
+  # sigue viva es la notificación de CallKit. Con `floating` Android
+  # entra en modo PiP y muestra una mini-ventana flotante con la
+  # CallPage encima de la app que el usuario abra (Chrome, WhatsApp,
+  # etc), igual que YouTube/Meet/Telegram. iOS no necesita esto —
+  # CallKit + el VoIP background mode ya manejan la presencia visual.
+  #
+  # NB: 5.0.1 usa la API V1 de Android embedding (clase `Registrar`) que
+  # Flutter ya eliminó — `flutter run -d <android>` falla con
+  # "Unresolved reference 'Registrar'" en FloatingPlugin.kt. 6.0.0
+  # migra a la API V2 y compila contra Flutter actual.
+  floating: ^6.0.0
+  sentry_flutter: ^8.14.2
+  firebase_analytics: ^12.3.0
+
+  http_parser: any
+  web: any
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # The "flutter_lints" package below contains a set of recommended lints to
+  # encourage good coding practices. The lint set provided by the package is
+  # activated in the `analysis_options.yaml` file located at the root of your
+  # package. See that file for information about deactivating specific lint
+  # rules and activating additional ones.
+  flutter_lints: ^6.0.0
+  network_image_mock: ^2.1.1
+  flutter_launcher_icons: ^0.13.1
+
+flutter_icons:
+  android: "launcher_icon"
+  ios: true
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: "assets/images/conneck_logo_white.png"
+    background_color: "#0A0A14"
+    theme_color: "#6366F1"
+  windows:
+    generate: true
+    image_path: "assets/images/conneck_logo_white.png"
+    icon_size: 256
+  image_path: "assets/images/conneck_logo_white.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#0A0A14"
+  adaptive_icon_foreground: "assets/images/conneck_logo_white.png"
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter packages.
+flutter:
+  # The following line ensures that the Material Icons font is
+  # included with your application, so that you can use the icons in
+  # the material Icons class.
+  uses-material-design: true
+
+  # To add assets to your application, add an assets section, like this:
+  assets:
+    - assets/luci.jpeg
+    - assets/images/
+    - assets/ai/greg/
+    - assets/ai/luci/
+    - assets/videos/
+    - assets/auth-videos/
+    - assets/connek-icons/
+    - assets/lang/
+    - assets/sounds/
+    - assets/chat_backgrounds/
+    - assets/.env
+
+  # An image asset can refer to one or more resolution-specific "variants", see
+  # https://flutter.dev/to/resolution-aware-images
+
+  # For details regarding adding assets from package dependencies, see
+  # https://flutter.dev/to/asset-from-package
+
+  fonts:
+    - family: GoogleSansFlex
+      fonts:
+        - asset: assets/fonts/GoogleSansFlex-Thin.ttf
+          weight: 100
+        - asset: assets/fonts/GoogleSansFlex-ExtraLight.ttf
+          weight: 200
+        - asset: assets/fonts/GoogleSansFlex-Light.ttf
+          weight: 300
+        - asset: assets/fonts/GoogleSansFlex-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/GoogleSansFlex-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/GoogleSansFlex-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/GoogleSansFlex-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/GoogleSansFlex-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/GoogleSansFlex-Black.ttf
+          weight: 900

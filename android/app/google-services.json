@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "967762250036",
+    "project_id": "connek-fcm",
+    "storage_bucket": "connek-fcm.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:967762250036:android:b9ce49c073721ca4b53d61",
+        "android_client_info": {
+          "package_name": "com.example.connek_frontend"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDLWbBvySK9WANq8YPC2YHHFESk1yeAw4s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:967762250036:android:19b0221a645d5110b53d61",
+        "android_client_info": {
+          "package_name": "com.mycompany.connek"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDLWbBvySK9WANq8YPC2YHHFESk1yeAw4s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

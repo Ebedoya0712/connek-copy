@@ -1,0 +1,89 @@
+name: Deploy Android to Google Play (Internal Testing)
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Pista de Play Console (internal | alpha | beta | production)'
+        required: false
+        default: 'internal'
+      version_note:
+        description: 'Notas para los testers (opcional)'
+        required: false
+        default: ''
+
+jobs:
+  build-and-deploy:
+    name: Build AAB & Upload to Play
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      # Reconstruct .env so the Dart side gets the prod-ish API URL.
+      # Mirrors what build_android.yml already does.
+      - name: Create .env file
+        run: echo "API_URL=https://connek-dev-aa5f5db19836.herokuapp.com" > assets/.env
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # ── Restore signing keystore from GitHub Secrets ────────────────────
+      # We never commit the .jks or key.properties to the repo. CI rebuilds
+      # them from secrets right before `flutter build appbundle`. Without
+      # this step the AAB would be signed with the debug key and Play
+      # Console rejects it ("Upload key not registered").
+      - name: Restore upload keystore from secret
+        run: |
+          mkdir -p android/keys
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/keys/connek-upload.jks
+          cat > android/key.properties <<EOF
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          storeFile=keys/connek-upload.jks
+          EOF
+
+      # ── Build signed AAB ────────────────────────────────────────────────
+      # Play Store requires .aab (Android App Bundle), not .apk. The build
+      # number is github.run_number so every CI run produces a strictly
+      # increasing versionCode — Play rejects re-uploads of the same code.
+      - name: Build signed App Bundle
+        run: |
+          flutter build appbundle --release \
+            --no-tree-shake-icons \
+            --build-number=${{ github.run_number }}
+
+      # ── Upload to Play Console ──────────────────────────────────────────
+      # `r0adkll/upload-google-play` reads the service-account JSON from
+      # the secret and pushes the AAB to the requested track. Status
+      # `completed` means: rolled out 100% to that track's testers.
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.mycompany.connek
+          releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          track: ${{ github.event.inputs.track }}
+          status: completed
+          inAppUpdatePriority: 2
+          whatsNewDirectory: ${{ github.event.inputs.version_note != '' && 'distribution/whatsnew' || '' }}
+
+      # Surface the AAB as a CI artifact too, so you can also download &
+      # inspect it manually if Play upload ever fails.
+      - name: Upload AAB as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab

@@ -1,0 +1,48 @@
+name: Add TestFlight Tester
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: 'Correo del tester'
+        required: true
+      first_name:
+        description: 'Nombre'
+        required: true
+      last_name:
+        description: 'Apellido'
+        required: true
+      group:
+        description: 'Grupo de TestFlight (debe existir en App Store Connect)'
+        required: false
+        default: 'Beta Testers'
+
+jobs:
+  add-tester:
+    name: Invite tester via Fastlane
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+          bundler-cache: false
+
+      - name: Install Fastlane
+        run: gem install fastlane --no-document
+
+      - name: Invite tester
+        working-directory: ios
+        env:
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+        run: |
+          fastlane add_tester \
+            email:"${{ inputs.email }}" \
+            first_name:"${{ inputs.first_name }}" \
+            last_name:"${{ inputs.last_name }}" \
+            group:"${{ inputs.group }}"
